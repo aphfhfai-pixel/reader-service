@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: reader-service
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars: []
