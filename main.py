@@ -47,6 +47,101 @@ WRAPPER_CSS = """
 </style>
 """
 
+HOME_HTML = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reader Service</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f8f9fa;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 2.5rem;
+      max-width: 520px;
+      width: 90%;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 0.3rem; }
+    .subtitle { color: #666; font-size: 0.95rem; margin-bottom: 1.5rem; }
+    form { display: flex; gap: 0.5rem; }
+    input[type="url"] {
+      flex: 1;
+      padding: 0.7rem 1rem;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="url"]:focus { border-color: #1a73e8; }
+    button {
+      padding: 0.7rem 1.5rem;
+      background: #1a73e8;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover { background: #1557b0; }
+    .hint { color: #999; font-size: 0.8rem; margin-top: 1rem; }
+    .hint code { background: #f0f0f0; padding: 2px 5px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📖 Reader Service</h1>
+    <p class="subtitle">Paste a URL to get a clean, reading-mode version of any article.</p>
+    <form id="readerForm">
+      <input type="url" id="urlInput" placeholder="https://example.com/article" required autofocus>
+      <button type="submit">Read</button>
+    </form>
+    <p class="hint">Also available via API: <code>POST /reader</code> with <code>{"url": "..."}</code></p>
+  </div>
+  <script>
+    document.getElementById('readerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = document.getElementById('urlInput').value;
+      const btn = e.target.querySelector('button');
+      btn.textContent = 'Loading...';
+      btn.disabled = true;
+      try {
+        const resp = await fetch('/reader', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({url})
+        });
+        if (!resp.ok) {
+          const err = await resp.json();
+          alert(err.detail || 'Failed to fetch article');
+          return;
+        }
+        const html = await resp.text();
+        document.open();
+        document.write(html);
+        document.close();
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        btn.textContent = 'Read';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>"""
+
 
 class ReaderRequest(BaseModel):
     url: HttpUrl
@@ -140,6 +235,6 @@ async def reader(req: ReaderRequest):
     return HTMLResponse(content=page)
 
 
-@app.get("/")
-async def health():
-    return {"status": "ok", "service": "reader"}
+@app.get("/", response_class=HTMLResponse)
+async def home():
+    return HTMLResponse(content=HOME_HTML)
